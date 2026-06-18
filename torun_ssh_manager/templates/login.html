@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giriş Yap — Torun Metal NOC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        noc: {
+                            bg:       '#0a0a0a',
+                            panel:    '#171717',
+                            border:   '#262626',
+                            hover:    '#262626',
+                            red:      '#dc2626',
+                            blue:     '#3b82f6',
+                            muted:    '#737373',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .bg-gradient-radial {
+            background: radial-gradient(circle at center, #1a1a1a 0%, #0a0a0a 100%);
+        }
+        .glow {
+            box-shadow: 0 0 40px -10px rgba(220, 38, 38, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-noc-bg bg-gradient-radial text-gray-200 min-h-screen flex items-center justify-center antialiased">
+
+    <div class="w-full max-w-md p-8 bg-noc-panel border border-noc-border rounded-2xl shadow-2xl glow relative overflow-hidden">
+        <!-- Decoration -->
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-800 via-noc-red to-red-800"></div>
+        
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-xl bg-red-500/10 mb-4 border border-red-500/20">
+                <i class="fa-solid fa-shield-halved text-2xl text-noc-red"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-white tracking-tight">TORUN METAL</h1>
+            <p class="text-sm text-noc-muted mt-1 uppercase tracking-widest font-medium">NOC Dashboard</p>
+        </div>
+
+        {% if error %}
+        <div class="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg mb-6 text-sm flex items-center gap-3">
+            <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+        </div>
+        {% endif %}
+
+        <form action="/login" method="POST" class="space-y-5">
+            <div>
+                <label class="block text-xs font-medium text-noc-muted mb-2 uppercase tracking-wider">Kullanıcı Adı</label>
+                <div class="relative">
+                    <i class="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-noc-muted"></i>
+                    <input type="text" name="username" required autocomplete="username"
+                           class="w-full bg-black/50 border border-noc-border rounded-xl pl-11 pr-4 py-3 text-sm text-white
+                                  focus:outline-none focus:border-noc-red/60 focus:ring-1 focus:ring-noc-red/60 transition-all placeholder-noc-muted/50"
+                           placeholder="admin">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-noc-muted mb-2 uppercase tracking-wider">Şifre</label>
+                <div class="relative">
+                    <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-noc-muted"></i>
+                    <input type="password" name="password" required autocomplete="current-password"
+                           class="w-full bg-black/50 border border-noc-border rounded-xl pl-11 pr-4 py-3 text-sm text-white
+                                  focus:outline-none focus:border-noc-red/60 focus:ring-1 focus:ring-noc-red/60 transition-all placeholder-noc-muted/50"
+                           placeholder="••••••••">
+                </div>
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-noc-red hover:bg-red-700 text-white font-medium py-3 rounded-xl transition-colors shadow-lg shadow-red-900/20">
+                Giriş Yap <i class="fa-solid fa-arrow-right-to-bracket ml-2"></i>
+            </button>
+        </form>
+
+        <div class="mt-8 text-center border-t border-noc-border pt-6">
+            <p class="text-[10px] text-noc-muted">Güvenli Erişim Kontrolü · v2.0.0</p>
+        </div>
+    </div>
+
+</body>
+</html>

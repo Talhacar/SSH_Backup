@@ -1,0 +1,259 @@
+{% extends "layout.html" %}
+{% block title %}Cihaz Yönetimi{% endblock %}
+{% block header_title %}Cihaz Yönetimi{% endblock %}
+
+{% block content %}
+<div x-data="deviceManager()" x-init="init()" class="flex flex-col gap-5">
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-noc-muted text-xs"></i>
+            <input type="text" x-model="search" placeholder="Cihaz adı veya IP ile ara…"
+                   class="bg-noc-panel border border-noc-border rounded-lg pl-9 pr-4 py-2 text-sm text-noc-text w-64
+                          focus:outline-none focus:border-noc-blue/60 transition-colors placeholder-noc-muted">
+        </div>
+
+        <div class="flex items-center gap-2">
+            <select x-model="filterGroup"
+                    class="bg-noc-panel border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text
+                           focus:outline-none focus:border-noc-blue/60 transition-colors">
+                <option value="">Tüm Gruplar</option>
+                {% for g in groups %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+            </select>
+
+            <button @click="openModal(null)"
+                    class="flex items-center gap-2 bg-noc-blue hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                <i class="fa-solid fa-plus text-xs"></i> Yeni Cihaz
+            </button>
+        </div>
+    </div>
+
+    <div class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-noc-bg/70 text-noc-muted text-xs uppercase tracking-wider">
+                    <tr>
+                        <th class="px-5 py-3.5 text-left font-medium">Grup</th>
+                        <th class="px-5 py-3.5 text-left font-medium">Cihaz Adı</th>
+                        <th class="px-5 py-3.5 text-left font-medium">IP Adresi</th>
+                        <th class="px-5 py-3.5 text-left font-medium">Marka</th>
+                        <th class="px-5 py-3.5 text-left font-medium">Kimlik</th>
+                        <th class="px-5 py-3.5 text-right font-medium">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-noc-border">
+                    {% for d in devices %}
+                    <tr x-show="matches('{{ d.name }}','{{ d.ip_address }}','{{ d.group_name }}')"
+                        class="hover:bg-noc-hover/50 transition-colors">
+                        <td class="px-5 py-3.5 text-noc-muted text-xs">{{ d.group_name }}</td>
+                        <td class="px-5 py-3.5 font-medium text-noc-text">{{ d.name }}</td>
+                        <td class="px-5 py-3.5 font-mono text-noc-emerald text-xs">{{ d.ip_address }}</td>
+                        <td class="px-5 py-3.5">
+                            {% if d.device_type == 'cisco_ios' %}
+                            <span class="badge-cisco px-2 py-0.5 rounded text-xs font-medium">Cisco IOS</span>
+                            {% elif d.device_type == 'hp_procurve' %}
+                            <span class="badge-hp px-2 py-0.5 rounded text-xs font-medium">HP ProCurve</span>
+                            {% elif d.device_type == 'linux' %}
+                            <span class="badge-linux px-2 py-0.5 rounded text-xs font-medium">Linux</span>
+                            {% else %}
+                            <span class="badge-other px-2 py-0.5 rounded text-xs font-medium">{{ d.device_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3.5">
+                            {% if d.auth_profile_id %}
+                            <span class="text-xs text-noc-blue"><i class="fa-solid fa-id-badge mr-1"></i>Profil</span>
+                            {% elif d.username %}
+                            <span class="text-xs text-noc-amber">Cihaza Özel</span>
+                            {% else %}
+                            <span class="text-xs text-noc-muted">Global</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3.5 text-right">
+                            <div class="flex items-center justify-end gap-1">
+                                <a href="/terminal/{{ d.id }}" title="Terminale Bağlan"
+                                   class="p-2 text-noc-blue hover:text-blue-500 hover:bg-noc-blue/10 rounded-lg transition-colors">
+                                    <i class="fa-solid fa-terminal text-xs"></i>
+                                </a>
+                                <button @click="openModal({{ d.id }}, '{{ d.name }}', '{{ d.group_name }}', '{{ d.ip_address }}', '{{ d.device_type }}', '{{ d.username or '' }}', {{ d.auth_profile_id or 'null' }})"
+                                        title="Düzenle"
+                                        class="p-2 text-noc-muted hover:text-noc-text hover:bg-noc-hover rounded-lg transition-colors">
+                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                </button>
+                                <button @click="deleteDevice({{ d.id }}, '{{ d.name }}')" title="Sil"
+                                        class="p-2 text-red-500 hover:text-red-600 hover:bg-red-500/10 rounded-lg transition-colors">
+                                    <i class="fa-solid fa-trash text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="px-5 py-12 text-center text-noc-muted">
+                        Kayıtlı cihaz bulunamadı. <a href="/devices" class="text-noc-blue hover:underline">Eklemek için tıklayın.</a>
+                    </td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div x-show="isOpen" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+         @click.self="isOpen=false">
+
+        <div x-show="isOpen"
+             x-transition:enter="ease-out duration-200"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100"
+             x-transition:leave="ease-in duration-150"
+             x-transition:leave-start="opacity-100 scale-100"
+             x-transition:leave-end="opacity-0 scale-95"
+             class="bg-noc-panel border border-noc-border rounded-2xl w-full max-w-lg shadow-2xl">
+
+            <div class="flex items-center justify-between px-6 py-4 border-b border-noc-border">
+                <h3 class="font-semibold text-noc-text" x-text="editId ? 'Cihazı Düzenle' : 'Yeni Cihaz Ekle'"></h3>
+                <button @click="isOpen=false" class="text-noc-muted hover:text-noc-text transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="px-6 py-5 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Cihaz Adı <span class="text-red-500">*</span></label>
+                        <input type="text" x-model="form.name" placeholder="SW-Core-01"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text
+                                      focus:outline-none focus:border-noc-blue/60 placeholder-noc-muted/50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Grup</label>
+                        <input type="text" x-model="form.group_name" placeholder="Üretim"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text
+                                      focus:outline-none focus:border-noc-blue/60 placeholder-noc-muted/50">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-noc-muted mb-1.5">IP Adresi <span class="text-red-500">*</span></label>
+                    <input type="text" x-model="form.ip_address" placeholder="192.168.1.1"
+                           class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text font-mono
+                                  focus:outline-none focus:border-noc-blue/60 placeholder-noc-muted/50">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-noc-muted mb-1.5">Cihaz Tipi <span class="text-red-500">*</span></label>
+                    <select x-model="form.device_type"
+                            class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text
+                                   focus:outline-none focus:border-noc-blue/60">
+                        <option value="cisco_ios">Cisco IOS</option>
+                        <option value="hp_procurve">HP ProCurve / Aruba</option>
+                        <option value="linux">Linux</option>
+                        <option value="autodetect">Otomatik Algıla</option>
+                    </select>
+                </div>
+
+                <div class="pt-3 border-t border-noc-border">
+                    <div class="mb-4">
+                        <label class="block text-xs font-medium text-noc-blue mb-1.5">
+                            <i class="fa-solid fa-id-badge mr-1"></i> Kimlik Profili Seç (Önerilen)
+                        </label>
+                        <select x-model="form.auth_profile_id"
+                                class="w-full bg-noc-bg border border-noc-blue/30 rounded-lg px-3 py-2 text-sm text-noc-text
+                                       focus:outline-none focus:border-noc-blue/60">
+                            <option value="">-- Profil Yok (Global veya Özel Şifre Kullan) --</option>
+                            <template x-for="p in profiles" :key="p.id">
+                                <option :value="p.id" x-text="p.name"></option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <p class="text-[10px] text-noc-muted mb-3 leading-relaxed">
+                        <i class="fa-solid fa-info-circle text-noc-amber mr-1"></i>
+                        Üstten profil seçerseniz aşağıdaki alanlara gerek yoktur. Sadece bu cihaza özel, profilsiz bir şifre girmek isterseniz buraları doldurun.
+                    </p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-noc-muted mb-1.5">Kullanıcı Adı (Özel)</label>
+                            <input type="text" x-model="form.username" :disabled="form.auth_profile_id !== '' && form.auth_profile_id !== null"
+                                   class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text
+                                          focus:outline-none focus:border-noc-blue/60 disabled:opacity-40 disabled:cursor-not-allowed">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-noc-muted mb-1.5">Şifre (Özel)</label>
+                            <input type="password" x-model="form.encrypted_password" :disabled="form.auth_profile_id !== '' && form.auth_profile_id !== null"
+                                   class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text
+                                          focus:outline-none focus:border-noc-blue/60 disabled:opacity-40 disabled:cursor-not-allowed">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-noc-border flex justify-end gap-3">
+                <button @click="isOpen=false"
+                        class="px-4 py-2 text-sm text-noc-muted hover:text-noc-text transition-colors">İptal</button>
+                <button @click="save()" :disabled="loading"
+                        class="flex items-center gap-2 bg-noc-blue hover:bg-blue-600 disabled:opacity-50
+                               text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors">
+                    <i class="fa-solid fa-save text-xs"></i>
+                    <span x-text="loading ? 'Kaydediliyor…' : 'Kaydet'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function deviceManager() {
+    return {
+        search: '', filterGroup: '',
+        isOpen: false, loading: false, editId: null,
+        profiles: [], 
+        form: { name:'', group_name:'Genel', ip_address:'', device_type:'cisco_ios', username:'', encrypted_password:'', auth_profile_id: '' },
+        
+        async init() {
+            try {
+                const res = await fetch('/api/auth-profiles');
+                if (res.ok) this.profiles = await res.json();
+            } catch (e) { console.error("Profiller yüklenemedi", e); }
+        },
+        matches(name, ip, group) {
+            const s = this.search.toLowerCase();
+            const groupOk = !this.filterGroup || group === this.filterGroup;
+            const searchOk = !s || name.toLowerCase().includes(s) || ip.includes(s);
+            return groupOk && searchOk;
+        },
+        openModal(id, name='', group='Genel', ip='', dtype='cisco_ios', uname='', authId=null) {
+            this.editId = id;
+            this.form = { name, group_name: group, ip_address: ip, device_type: dtype, username: uname, encrypted_password: '', auth_profile_id: authId || '' };
+            this.isOpen = true;
+        },
+        async save() {
+            if (!this.form.name || !this.form.ip_address) { showToast('Ad ve IP zorunludur!', 'error'); return; }
+            
+            const payload = { ...this.form };
+            payload.auth_profile_id = payload.auth_profile_id ? parseInt(payload.auth_profile_id) : null;
+
+            this.loading = true;
+            try {
+                const url = this.editId ? `/api/devices/${this.editId}` : '/api/devices';
+                const method = this.editId ? 'PUT' : 'POST';
+                const res = await fetch(url, { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+                if (res.ok) { 
+                    showToast(this.editId ? 'Cihaz güncellendi.' : 'Cihaz eklendi.'); 
+                    setTimeout(()=>location.reload(), 1200); 
+                }
+                else { const e = await res.json(); showToast(e.detail, 'error'); }
+            } catch { showToast('Sunucu hatası!', 'error'); }
+            this.loading = false;
+        },
+        async deleteDevice(id, name) {
+            if (!confirm(`"${name}" cihazını silmek istediğinize emin misiniz?`)) return;
+            const res = await fetch(`/api/devices/${id}`, { method:'DELETE' });
+            if (res.ok) { showToast('Cihaz silindi.'); setTimeout(()=>location.reload(), 1000); }
+            else showToast('Silinemedi!', 'error');
+        }
+    }
+}
+</script>
+{% endblock %}

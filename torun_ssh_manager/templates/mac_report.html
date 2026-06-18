@@ -1,0 +1,165 @@
+{% extends "layout.html" %}
+{% block title %}MAC Raporları{% endblock %}
+{% block header_title %}MAC Adres Raporları{% endblock %}
+
+{% block content %}
+<div x-data="macReport()" class="flex flex-col gap-5">
+
+    <div class="bg-noc-panel border border-noc-border rounded-xl p-5">
+        <h3 class="text-xs font-semibold text-noc-muted uppercase tracking-wider mb-4">
+            <i class="fa-solid fa-server text-noc-blue mr-2"></i>Cihaz Seç
+        </h3>
+        <div class="flex flex-wrap gap-3">
+            <select x-model="selectedDeviceId"
+                    class="flex-1 min-w-[240px] bg-noc-bg border border-noc-border rounded-lg px-3 py-2.5 text-sm text-noc-text
+                           focus:outline-none focus:border-noc-blue/50 transition-colors">
+                <option value="">— Cihaz seçin —</option>
+                {% for d in devices %}
+                <option value="{{ d.id }}">
+                    {{ d.name }} ({{ d.ip_address }})
+                </option>
+                {% endfor %}
+            </select>
+
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-noc-muted text-xs"></i>
+                <input type="text" x-model="search" placeholder="MAC veya port filtrele…"
+                       class="w-full bg-noc-bg border border-noc-border rounded-lg pl-9 pr-3 py-2.5 text-sm text-noc-text
+                              focus:outline-none focus:border-noc-blue/50 transition-colors placeholder-noc-muted/50">
+            </div>
+
+            <button @click="fetchMac()" :disabled="!selectedDeviceId || loading"
+                    class="flex items-center gap-2 bg-noc-blue hover:bg-blue-500 disabled:opacity-40
+                           text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+                <i class="fa-solid" :class="loading ? 'fa-spinner animate-spin' : 'fa-play'"></i>
+                <span x-text="loading ? 'Sorgulanıyor…' : 'MAC Tablosunu Çek'"></span>
+            </button>
+        </div>
+    </div>
+
+    <div x-show="entries.length > 0" class="grid grid-cols-3 gap-4">
+        <div class="bg-noc-panel border border-noc-border rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-noc-text" x-text="entries.length"></p>
+            <p class="text-xs text-noc-muted mt-1">Toplam MAC Girişi</p>
+        </div>
+        <div class="bg-noc-panel border border-noc-border rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-noc-emerald" x-text="new Set(entries.map(e=>e.vlan)).size"></p>
+            <p class="text-xs text-noc-muted mt-1">Benzersiz VLAN</p>
+        </div>
+        <div class="bg-noc-panel border border-noc-border rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-noc-blue" x-text="new Set(entries.map(e=>e.port)).size"></p>
+            <p class="text-xs text-noc-muted mt-1">Aktif Port</p>
+        </div>
+    </div>
+
+    <div x-show="entries.length > 0" class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-noc-border flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                <i class="fa-solid fa-table-list text-noc-blue text-xs"></i>
+                MAC Tablosu — <span class="font-mono text-noc-emerald ml-1 text-xs" x-text="deviceLabel"></span>
+            </h3>
+            <div class="flex gap-3">
+                <button @click="downloadCsv()"
+                        class="text-xs text-noc-muted hover:text-noc-text border border-noc-border hover:border-noc-blue/40
+                               bg-noc-bg px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-csv"></i> CSV
+                </button>
+                <button @click="showRaw=!showRaw"
+                        class="text-xs text-noc-muted hover:text-noc-text border border-noc-border hover:border-noc-border
+                               bg-noc-bg px-3 py-1.5 rounded-lg transition-colors">
+                    <span x-text="showRaw ? 'Tablo Görünümü' : 'Ham Çıktı'"></span>
+                </button>
+            </div>
+        </div>
+
+        <div x-show="!showRaw" class="overflow-auto" style="max-height: 500px">
+            <table class="w-full text-sm">
+                <thead class="sticky top-0 bg-noc-bg/80 backdrop-blur text-noc-muted text-xs uppercase tracking-wider">
+                    <tr>
+                        <th class="px-5 py-3 text-left font-medium">VLAN</th>
+                        <th class="px-5 py-3 text-left font-medium">MAC Adresi</th>
+                        <th class="px-5 py-3 text-left font-medium">Tür</th>
+                        <th class="px-5 py-3 text-left font-medium">Port</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-noc-border">
+                    <template x-for="(e, i) in filteredEntries" :key="i">
+                        <tr class="hover:bg-noc-hover/50 transition-colors">
+                            <td class="px-5 py-3">
+                                <span class="bg-noc-blue/10 text-noc-blue border border-noc-blue/20
+                                             text-xs font-medium px-2 py-0.5 rounded font-mono"
+                                      x-text="e.vlan"></span>
+                            </td>
+                            <td class="px-5 py-3 font-mono text-noc-emerald text-xs tracking-widest" x-text="e.mac"></td>
+                            <td class="px-5 py-3">
+                                <span class="text-xs text-noc-muted" x-text="e.type"></span>
+                            </td>
+                            <td class="px-5 py-3">
+                                <span class="font-mono text-noc-text text-xs" x-text="e.port"></span>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <div x-show="showRaw" class="p-5">
+            <pre class="bg-gray-900 rounded-lg p-4 text-xs font-mono text-emerald-400 overflow-auto leading-relaxed"
+                 style="max-height:500px" x-text="rawOutput"></pre>
+        </div>
+    </div>
+
+    <div x-show="error" class="bg-red-500/10 border border-red-500/30 rounded-xl p-5 flex items-start gap-3">
+        <i class="fa-solid fa-circle-exclamation text-red-500 mt-0.5"></i>
+        <div>
+            <p class="text-sm font-medium text-red-500">Bağlantı Hatası</p>
+            <p class="text-xs text-red-500/80 mt-1 font-mono" x-text="error"></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function macReport() {
+    return {
+        selectedDeviceId: '', search: '', loading: false, fetched: false,
+        error: '', rawOutput: '', entries: [], showRaw: false, deviceLabel: '',
+        get filteredEntries() {
+            if (!this.search) return this.entries;
+            const s = this.search.toLowerCase();
+            return this.entries.filter(e => e.mac.toLowerCase().includes(s) || e.port.toLowerCase().includes(s) || e.vlan.toString().includes(s));
+        },
+        async fetchMac() {
+            if (!this.selectedDeviceId) return;
+            this.loading = true; this.error = ''; this.entries = []; this.rawOutput= ''; this.fetched = false; this.showRaw = false;
+            const sel = document.querySelector(`option[value="${this.selectedDeviceId}"]`);
+            this.deviceLabel = sel ? sel.textContent.trim() : '';
+            try {
+                const res = await fetch(`/api/mac-report/${this.selectedDeviceId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    this.rawOutput = data.raw; this.entries = data.entries;
+                    if (this.entries.length === 0) this.showRaw = true;
+                    showToast(`${this.entries.length} MAC girişi bulundu.`);
+                } else {
+                    const e = await res.json();
+                    this.error = e.detail || 'Bilinmeyen hata';
+                    showToast(this.error, 'error');
+                }
+            } catch (e) { this.error = e.message; showToast('Sunucu hatası!', 'error'); }
+            this.loading = false; this.fetched = true;
+        },
+        downloadCsv() {
+            const header = 'VLAN,MAC,Tür,Port\n';
+            const rows   = this.filteredEntries.map(e => `${e.vlan},${e.mac},${e.type},${e.port}`).join('\n');
+            const blob   = new Blob([header + rows], { type: 'text/csv' });
+            const url    = URL.createObjectURL(blob);
+            const a      = document.createElement('a');
+            a.href       = url; a.download = `mac_report_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+            URL.revokeObjectURL(url);
+        }
+    }
+}
+</script>
+{% endblock %}

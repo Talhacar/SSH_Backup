@@ -1,0 +1,1253 @@
+# Torun Metal NOC
+# Cihaz : C44
+# IP    : 10.36.62.44
+# Komut : show running-config
+# Tarih : 12.05.2026 16:28:07
+# ============================================================
+
+Building configuration...
+
+Current configuration : 34841 bytes
+!
+! Last configuration change at 14:47:52 GMT Wed Apr 1 2026 by aydinc
+! NVRAM config last updated at 14:47:54 GMT Wed Apr 1 2026 by aydinc
+!
+version 15.2
+no service pad
+service timestamps debug datetime localtime
+service timestamps log datetime localtime
+service password-encryption
+!
+hostname C2_SW_1
+!
+boot-start-marker
+boot-end-marker
+!
+logging buffered 16384 informational
+enable secret 5 $1$45Qb$ZFJ4po6zsG6pCBKJhmG.31
+!
+username admin privilege 15 password 7 0745041E1B584C0246475A544E
+username operator privilege 7 password 7 074E155E405B4C544258
+aaa new-model
+!
+!
+aaa group server radius cppm
+ server name cppm-vip
+!
+aaa group server tacacs+ ClearPass
+ server name CPPM
+!
+aaa authentication login default group tacacs+ local
+aaa authentication dot1x default group cppm
+aaa authorization commands 1 default group tacacs+ none 
+aaa authorization commands 15 default group tacacs+ none 
+aaa authorization network default group cppm 
+aaa accounting dot1x default start-stop group cppm
+aaa accounting exec default start-stop group tacacs+
+aaa accounting commands 15 default start-stop group tacacs+
+aaa accounting network default start-stop group tacacs+
+!
+!
+!
+!
+!
+aaa server radius dynamic-author
+ client 10.36.75.90 server-key 7 014217564C58035B13
+ port 3799
+ auth-type all
+!
+aaa session-id common
+clock timezone GMT 3 0
+switch 1 provision ws-c2960x-48td-l
+!
+!
+!
+!
+!
+device-sensor filter-list dhcp list dhcp-list
+ option name host-name
+ option name parameter-request-list
+ option name class-identifier
+!
+device-sensor filter-list lldp list lldp-list
+ tlv name system-description
+!
+device-sensor filter-list cdp list cdp-list
+ tlv name version-type
+ tlv name platform-type
+device-sensor filter-spec dhcp include list dhcp-list
+device-sensor filter-spec lldp include list lldp-list
+device-sensor filter-spec cdp include list cdp-list
+device-sensor notify all-changes
+ip arp inspection vlan 40,130,999,1851,1855-1857,1864,1866-1868,1872-1875,1880
+ip arp inspection vlan 1881,1884-1886
+ip arp inspection vlan 999 logging dhcp-bindings all
+!
+!
+ip dhcp snooping vlan 1,40,130,999,1851,1855-1857,1863-1864,1866-1868,1872-1875
+ip dhcp snooping vlan 1880-1881,1884-1886
+no ip dhcp snooping information option
+ip dhcp snooping
+no ip domain-lookup
+ip domain-name torun.local
+ip name-server 192.168.1.14
+ip name-server 192.168.1.12
+vtp domain TORUN
+vtp mode transparent
+!
+!
+!
+!
+!
+!
+!
+!
+dot1x system-auth-control
+!
+spanning-tree mode pvst
+spanning-tree portfast edge default
+no spanning-tree etherchannel guard misconfig
+spanning-tree extend system-id
+no spanning-tree vlan 1872
+spanning-tree vlan 1-4094 priority 61440
+no errdisable detect cause small-frame
+no errdisable detect cause loopback
+no errdisable detect cause gbic-invalid
+no errdisable detect cause sfp-config-mismatch
+no errdisable detect cause pagp-flap
+no errdisable detect cause dtp-flap
+no errdisable detect cause link-flap
+no errdisable detect cause pppoe-ia-rate-limit
+no errdisable detect cause dhcp-rate-limit
+no errdisable detect cause arp-inspection
+errdisable recovery cause udld
+errdisable recovery cause bpduguard
+errdisable recovery cause security-violation
+errdisable recovery cause channel-misconfig
+errdisable recovery cause pagp-flap
+errdisable recovery cause dtp-flap
+errdisable recovery cause link-flap
+errdisable recovery cause sfp-config-mismatch
+errdisable recovery cause gbic-invalid
+errdisable recovery cause psecure-violation
+errdisable recovery cause port-mode-failure
+errdisable recovery cause dhcp-rate-limit
+errdisable recovery cause pppoe-ia-rate-limit
+errdisable recovery cause mac-limit
+errdisable recovery cause vmps
+errdisable recovery cause storm-control
+errdisable recovery cause inline-power
+errdisable recovery cause arp-inspection
+errdisable recovery cause loopback
+errdisable recovery cause small-frame
+errdisable recovery cause psp
+errdisable recovery interval 30
+!
+!
+!
+!
+vlan internal allocation policy ascending
+!
+vlan 40
+ name MGMT
+!
+vlan 130
+ name OFFICE_KURUMSAL_WIFI
+!
+vlan 999
+ name BLIND_VLAN
+!
+vlan 1000
+ name VLAN_1000_KARANTINA
+!
+vlan 1851
+ name VLAN_1851_DEFAULT
+!
+vlan 1855
+ name VLAN_1855_DAAS_SRV
+!
+vlan 1856
+ name VLAN_1856_DAAS_THINK
+!
+vlan 1857
+ name VLAN_1857_DAAS_CLIENT
+!
+vlan 1863
+ name VLAN_1863_PDKS
+!
+vlan 1864
+ name VLAN_1864_TEZGAH
+!
+vlan 1866
+ name VLAN_1866_VOICE
+!
+vlan 1867
+ name VLAN_1867_PLC
+!
+vlan 1868
+ name VLAN_1868_OFIS_LAN
+!
+vlan 1872
+ name VLAN_1872_CCTV
+!
+vlan 1873
+ name VLAN_1873_NCOM
+!
+vlan 1874
+ name VLAN_1874_AP
+!
+vlan 1875
+ name VLAN_1875_PROD
+!
+vlan 1880
+ name VLAN_1880_DMZ
+!
+vlan 1881
+ name VLAN_1881_YZC
+!
+vlan 1884
+ name VLAN_1884_VOIP
+!
+vlan 1885
+ name VLAN_1885_TV
+!
+vlan 1886
+ name VLAN_1886_ENERGY
+!
+vlan 1905
+ name VLAN_1905_OLD_OS
+!
+vlan 1909
+ name VLAN_1909_ARM
+!
+lldp run
+!
+! 
+!
+!
+!
+!
+!
+!
+!
+!
+interface Port-channel10
+ switchport mode trunk
+ ip arp inspection trust
+ ip dhcp snooping trust
+!
+interface FastEthernet0
+ no ip address
+ shutdown
+!
+interface GigabitEthernet1/0/1
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/2
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/3
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/4
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/5
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/6
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/7
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/8
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/9
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/10
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/11
+ description bos-1867
+ switchport access vlan 1867
+ switchport mode access
+ ip arp inspection trust
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ ip dhcp snooping trust
+!
+interface GigabitEthernet1/0/12
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/13
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/14
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/15
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/16
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/17
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/18
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/19
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/20
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/21
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/22
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/23
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/24
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/25
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/26
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/27
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/28
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/29
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/30
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/31
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/32
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/33
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/34
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/35
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/36
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/37
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/38
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/39
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/40
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/41
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/42
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/43
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+!
+interface GigabitEthernet1/0/44
+ description bos-1885
+ switchport access vlan 1885
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/45
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/46
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/47
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/48
+ description bos
+ switchport access vlan 1000
+ switchport mode access
+ authentication control-direction in
+ authentication host-mode multi-auth
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication port-control auto
+ authentication periodic
+ authentication timer reauthenticate server
+ mab
+ snmp trap mac-notification change added
+ snmp trap mac-notification change removed
+ dot1x pae authenticator
+ dot1x timeout quiet-period 3
+ dot1x timeout tx-period 1
+ spanning-tree portfast edge
+!
+interface GigabitEthernet1/0/49
+!
+interface GigabitEthernet1/0/50
+!
+interface TenGigabitEthernet1/0/1
+ description Uplink-To-BB1
+ switchport mode trunk
+ ip arp inspection trust
+ channel-group 10 mode active
+ ip dhcp snooping trust
+!
+interface TenGigabitEthernet1/0/2
+ description Uplink-To-BB2
+ switchport mode trunk
+ ip arp inspection trust
+ channel-group 10 mode active
+ ip dhcp snooping trust
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+interface Vlan40
+ ip address 10.36.62.44 255.255.255.0
+!
+ip default-gateway 10.36.62.1
+!
+ip ftp username cisco
+ip ftp password 7 045802150C2E
+no ip http server
+no ip http secure-server
+ip ssh version 2
+ip ssh server algorithm mac hmac-sha1
+ip ssh server algorithm encryption aes256-ctr
+!
+logging trap notifications
+logging source-interface Vlan40
+logging host 10.36.75.50
+!
+!
+snmp-server group trnsnmpv3 v3 priv 
+snmp-server community Torun.2023 RO
+snmp-server location "C-44"
+snmp-server contact "TORUN IT"
+snmp-server enable traps snmp authentication coldstart warmstart
+snmp-server enable traps transceiver all
+snmp-server enable traps call-home message-send-fail server-fail
+snmp-server enable traps tty
+snmp-server enable traps license
+snmp-server enable traps auth-framework sec-violation
+snmp-server enable traps config-copy
+snmp-server enable traps config
+snmp-server enable traps config-ctid
+snmp-server enable traps trustsec-sxp conn-srcaddr-err msg-parse-err conn-config-err binding-err conn-up conn-down binding-expn-fail oper-nodeid-change binding-conflict
+snmp-server enable traps energywise
+snmp-server enable traps fru-ctrl
+snmp-server enable traps entity
+snmp-server enable traps event-manager
+snmp-server enable traps ike policy add
+snmp-server enable traps ike policy delete
+snmp-server enable traps ike tunnel start
+snmp-server enable traps ike tunnel stop
+snmp-server enable traps ipsec cryptomap add
+snmp-server enable traps ipsec cryptomap delete
+snmp-server enable traps ipsec cryptomap attach
+snmp-server enable traps ipsec cryptomap detach
+snmp-server enable traps ipsec tunnel start
+snmp-server enable traps ipsec tunnel stop
+snmp-server enable traps ipsec too-many-sas
+snmp-server enable traps power-ethernet police
+snmp-server enable traps cpu threshold
+snmp-server enable traps bridge newroot topologychange
+snmp-server enable traps stpx inconsistency root-inconsistency loop-inconsistency
+snmp-server enable traps syslog
+snmp-server enable traps vtp
+snmp-server enable traps vlancreate
+snmp-server enable traps vlandelete
+snmp-server enable traps flash insertion removal
+snmp-server enable traps port-security
+snmp-server enable traps envmon fan shutdown supply temperature status
+snmp-server enable traps stackwise
+snmp-server enable traps bulkstat collection transfer
+snmp-server enable traps errdisable
+snmp-server enable traps mac-notification change move threshold
+snmp-server enable traps vlan-membership
+snmp-server host 10.36.75.90 version 3 priv trnv3user 
+snmp ifmib ifindex persist
+snmp mib notification-log default
+tacacs server CPPM
+ address ipv4 10.36.75.90
+ key 7 135406401C5F017E19
+!
+radius-server attribute 32 include-in-access-req format %h
+!
+radius server cppm-vip
+ address ipv4 10.36.75.90 auth-port 1812 acct-port 1813
+ key 7 144603591B572F7F16
+!
+banner motd ^CC
+
+
+ ______                                                    __             ___      
+/\__  _\                                   /'\_/`\        /\ \__         /\_ \     
+\/_/\ \/   ___   _ __   __  __    ___     /\      \     __\ \ ,_\    __  \//\ \    
+   \ \ \  / __`\/\`'__\/\ \/\ \ /' _ `\   \ \ \__\ \  /'__`\ \ \/  /'__`\  \ \ \   
+    \ \ \/\ \L\ \ \ \/ \ \ \_\ \/\ \/\ \   \ \ \_/\ \/\  __/\ \ \_/\ \L\.\_ \_\ \_ 
+     \ \_\ \____/\ \_\  \ \____/\ \_\ \_\   \ \_\\ \_\ \____\\ \__\ \__/.\_\/\____\
+      \/_/\/___/  \/_/   \/___/  \/_/\/_/    \/_/ \/_/\/____/ \/__/\/__/\/_/\/____/
+Torun Bakir Alasimlari Metal Sanayi ve Ticaret A.S. demirbas malidir.                                                                                   
+Yetkisiz erisim yapildigi takdirde yasal islem uygulanacaktir.                                                                                   
+^C
+!
+line con 0
+line vty 0 4
+ privilege level 15
+ password 7 141A413F0D28787B757E72
+ transport input ssh
+line vty 5 15
+ privilege level 15
+ password 7 0506553B20601C59485356
+ transport input ssh
+!
+ntp server 10.36.62.1 prefer source Vlan40
+ntp server ntp.torunbakir.com
+mac address-table notification change
+!
+end

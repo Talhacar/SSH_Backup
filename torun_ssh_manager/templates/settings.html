@@ -1,0 +1,771 @@
+{% extends "layout.html" %}
+{% block title %}Ayarlar{% endblock %}
+{% block header_title %}Sistem Ayarları{% endblock %}
+
+{% block content %}
+<div x-data="settingsApp()" x-init="init()" class="max-w-5xl mx-auto flex flex-col gap-5">
+
+    <!-- ── Sekme Başlıkları ────────────────────────────────────────────── -->
+    <div class="flex gap-1 bg-noc-panel border border-noc-border rounded-xl p-1">
+        <template x-for="(tab, idx) in tabs" :key="idx">
+            <button @click="activeTab = idx"
+                    :class="activeTab === idx
+                        ? 'bg-noc-blue text-white shadow'
+                        : 'text-noc-muted hover:text-noc-text hover:bg-noc-hover'"
+                    class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all">
+                <i :class="tab.icon"></i>
+                <span x-text="tab.label"></span>
+            </button>
+        </template>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <!-- SEKME 0 — Genel Ayarlar                                          -->
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <div x-show="activeTab === 0" x-cloak class="flex flex-col gap-5">
+
+        <!-- Global SSH Kimliği -->
+        <div class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-noc-border">
+                <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                    <i class="fa-solid fa-key text-noc-amber text-xs"></i>
+                    Global SSH Kimlik Bilgileri
+                </h2>
+                <p class="text-xs text-noc-muted mt-1">
+                    Cihaza özel şifre tanımlanmamışsa bu kimlik kullanılır.
+                </p>
+            </div>
+            <div class="px-6 py-5 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Kullanıcı Adı</label>
+                        <input type="text" x-model="creds.user" placeholder="airadmin"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Şifre</label>
+                        <input type="password" x-model="creds.password" placeholder="••••••••"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <p class="text-xs text-noc-muted">
+                        {% if has_password %}
+                        <i class="fa-solid fa-circle-check text-noc-emerald mr-1"></i>
+                        <span class="text-noc-emerald font-medium">{{ global_user }}</span> için şifre kayıtlı.
+                        {% else %}
+                        <i class="fa-solid fa-triangle-exclamation text-noc-amber mr-1"></i>
+                        Global şifre tanımlanmamış.
+                        {% endif %}
+                    </p>
+                    <button @click="saveCreds()" :disabled="loading.creds"
+                            class="flex items-center gap-2 bg-noc-blue hover:bg-blue-500 disabled:opacity-50
+                                   text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        <i class="fa-solid fa-save text-xs"></i>
+                        <span x-text="loading.creds ? 'Kaydediliyor…' : 'Kaydet'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Web Paneli Şifresi -->
+        <div class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-noc-border">
+                <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-noc-blue text-xs"></i>
+                    Web Paneli Giriş Bilgileri
+                </h2>
+            </div>
+            <div class="px-6 py-5 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Kullanıcı Adı</label>
+                        <input type="text" x-model="webAdmin.user" placeholder="{{ web_user }}"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Yeni Şifre</label>
+                        <input type="password" x-model="webAdmin.password" placeholder="••••••••"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button @click="saveWebAdmin()" :disabled="loading.webAdmin"
+                            class="flex items-center gap-2 bg-noc-blue hover:bg-blue-500 disabled:opacity-50
+                                   text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        <i class="fa-solid fa-save text-xs"></i>
+                        <span x-text="loading.webAdmin ? 'Kaydediliyor…' : 'Kaydet'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Yedekleme Klasörü -->
+        <div class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-noc-border">
+                <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                    <i class="fa-solid fa-folder-open text-noc-purple text-xs"></i>
+                    Yedekleme Klasörü
+                </h2>
+                <p class="text-xs text-noc-muted mt-1">
+                    Varsayılan: <span class="font-mono text-noc-emerald">{{ default_backup_path }}</span>
+                </p>
+            </div>
+            <div class="px-6 py-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-noc-muted mb-1.5">Özel Klasör Yolu (boş = varsayılan)</label>
+                    <input type="text" x-model="backupPath"
+                           placeholder="{{ default_backup_path }}"
+                           class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text font-mono focus:outline-none focus:border-noc-blue/60">
+                </div>
+                <div class="flex justify-end">
+                    <button @click="saveBackupPath()" :disabled="loading.backupPath"
+                            class="flex items-center gap-2 bg-noc-blue hover:bg-blue-500 disabled:opacity-50
+                                   text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        <i class="fa-solid fa-save text-xs"></i>
+                        <span x-text="loading.backupPath ? 'Kaydediliyor…' : 'Kaydet'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <!-- SEKME 1 — Kimlik Profilleri                                      -->
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <div x-show="activeTab === 1" x-cloak class="flex flex-col gap-5">
+
+        <!-- Profil Ekleme Formu -->
+        <div class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-noc-border">
+                <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                    <i class="fa-solid fa-plus-circle text-noc-emerald text-xs"></i>
+                    Yeni Kimlik Profili
+                </h2>
+            </div>
+            <div class="px-6 py-5">
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Profil Adı</label>
+                        <input type="text" x-model="newProfile.name" placeholder="Üretim-SSH"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Kullanıcı Adı</label>
+                        <input type="text" x-model="newProfile.username" placeholder="airadmin"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Şifre</label>
+                        <input type="password" x-model="newProfile.password" placeholder="••••••••"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                    </div>
+                </div>
+                <div class="flex justify-end mt-4">
+                    <button @click="addProfile()" :disabled="loading.profile"
+                            class="flex items-center gap-2 bg-noc-emerald hover:bg-emerald-500 disabled:opacity-50
+                                   text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                        <span x-text="loading.profile ? 'Ekleniyor…' : 'Profil Ekle'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mevcut Profiller -->
+        <div class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-noc-border">
+                <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                    <i class="fa-solid fa-id-badge text-noc-blue text-xs"></i>
+                    Kayıtlı Profiller
+                    <span class="ml-auto text-xs text-noc-muted" x-text="profiles.length + ' profil'"></span>
+                </h2>
+            </div>
+            <div class="divide-y divide-noc-border">
+                <template x-for="p in profiles" :key="p.id">
+                    <div class="px-6 py-4 flex items-center justify-between hover:bg-noc-hover/40 transition-colors">
+                        <div>
+                            <p class="text-sm font-medium text-noc-text" x-text="p.name"></p>
+                            <p class="text-xs text-noc-muted font-mono mt-0.5" x-text="p.username"></p>
+                        </div>
+                        <button @click="deleteProfile(p.id, p.name)"
+                                class="text-red-500 hover:text-red-400 hover:bg-red-500/10 p-2 rounded-lg transition-colors">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </template>
+                <div x-show="profiles.length === 0" class="px-6 py-10 text-center text-noc-muted text-sm">
+                    Henüz kimlik profili eklenmemiş.
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <!-- SEKME 2 — Kayıtlı Komutlar                                      -->
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <div x-show="activeTab === 2" x-cloak class="flex flex-col gap-5">
+
+        <!-- Komut Ekleme Formu -->
+        <div class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-noc-border">
+                <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                    <i class="fa-solid fa-plus-circle text-noc-emerald text-xs"></i>
+                    Yeni Komut Şablonu
+                </h2>
+            </div>
+            <div class="px-6 py-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-noc-muted mb-1.5">Komut Adı</label>
+                    <input type="text" x-model="newCmd.name" placeholder="VLAN Durumu"
+                           class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-noc-muted mb-1.5">
+                        Komut Metni
+                        <span class="text-noc-muted font-normal">(birden fazla komut için her satıra bir komut)</span>
+                    </label>
+                    <textarea x-model="newCmd.command_text" rows="4"
+                              placeholder="show vlan brief&#10;show spanning-tree"
+                              class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text font-mono focus:outline-none focus:border-noc-blue/60 resize-y"></textarea>
+                </div>
+                <div class="flex justify-end">
+                    <button @click="addCmd()" :disabled="loading.cmd"
+                            class="flex items-center gap-2 bg-noc-emerald hover:bg-emerald-500 disabled:opacity-50
+                                   text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                        <span x-text="loading.cmd ? 'Ekleniyor…' : 'Komut Ekle'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mevcut Komutlar -->
+        <div class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-noc-border">
+                <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                    <i class="fa-solid fa-terminal text-noc-blue text-xs"></i>
+                    Kayıtlı Komutlar
+                    <span class="ml-auto text-xs text-noc-muted" x-text="savedCmds.length + ' komut'"></span>
+                </h2>
+            </div>
+            <div class="divide-y divide-noc-border">
+                <template x-for="c in savedCmds" :key="c.id">
+                    <div class="px-6 py-4 flex items-start justify-between gap-4 hover:bg-noc-hover/40 transition-colors">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-noc-text" x-text="c.name"></p>
+                            <p class="text-xs text-noc-muted font-mono mt-1 whitespace-pre-wrap" x-text="c.command_text"></p>
+                        </div>
+                        <button @click="deleteCmd(c.id, c.name)"
+                                class="text-red-500 hover:text-red-400 hover:bg-red-500/10 p-2 rounded-lg transition-colors shrink-0">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </template>
+                <div x-show="savedCmds.length === 0" class="px-6 py-10 text-center text-noc-muted text-sm">
+                    Henüz kayıtlı komut eklenmemiş.
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <!-- SEKME 3 — Zamanlanmış Görevler                                  -->
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <div x-show="activeTab === 3" x-cloak class="flex flex-col gap-5">
+
+        <!-- Görev Ekleme Formu -->
+        <div class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-noc-border">
+                <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-noc-amber text-xs"></i>
+                    Yeni Zamanlanmış Görev
+                </h2>
+                <p class="text-xs text-noc-muted mt-1">Görev oluşturulduktan sonra APScheduler anında devreye girer.</p>
+            </div>
+
+            <div class="px-6 py-5 space-y-5">
+
+                <!-- Görev Adı + Zamanlama Tipi + Saat -->
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Görev Adı <span class="text-red-500">*</span></label>
+                        <input type="text" x-model="newSched.name" placeholder="Günlük Config Yedek"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Tekrar Türü</label>
+                        <select x-model="newSched.schedule_type"
+                                class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                            <option value="daily">Her Gün</option>
+                            <option value="weekly">Haftada Bir</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Saat (HH:MM)</label>
+                        <input type="time" x-model="newSched.time_str"
+                               class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                    </div>
+                </div>
+
+                <!-- Haftalık gün seçimi (yalnızca weekly seçiliyse) -->
+                <div x-show="newSched.schedule_type === 'weekly'" class="grid grid-cols-7 gap-2">
+                    <template x-for="(day, idx) in weekDays" :key="idx">
+                        <button type="button"
+                                @click="newSched.day_of_week = idx"
+                                :class="newSched.day_of_week === idx
+                                    ? 'bg-noc-blue text-white border-noc-blue'
+                                    : 'text-noc-muted border-noc-border hover:border-noc-blue/40'"
+                                class="py-2 rounded-lg border text-xs font-medium transition-all"
+                                x-text="day"></button>
+                    </template>
+                </div>
+
+                <!-- Komut Seçimi -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Komut</label>
+                        <select x-model="newSched.command_key"
+                                class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                            <option value="running_config">Running Config (show running-config)</option>
+                            <option value="full_config">Full Config (show full-configuration)</option>
+                            <option value="port_status">Port Durumu</option>
+                            <option value="mac_table">MAC Tablosu</option>
+                            <option value="arp">ARP Tablosu</option>
+                            <option value="saved_command">Kayıtlı Komut…</option>
+                        </select>
+                    </div>
+                    <div x-show="newSched.command_key === 'saved_command'">
+                        <label class="block text-xs font-medium text-noc-muted mb-1.5">Kayıtlı Komut Seç</label>
+                        <select x-model="newSched.saved_command_id"
+                                class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/60">
+                            <option value="">— Seçin —</option>
+                            <template x-for="c in savedCmds" :key="c.id">
+                                <option :value="c.id" x-text="c.name"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Cihaz Seçimi -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-medium text-noc-muted">
+                            Cihazlar <span class="text-red-500">*</span>
+                            <span class="ml-2 text-noc-blue" x-text="'(' + newSched.device_ids.length + ' seçili)'"></span>
+                        </label>
+                        <div class="flex gap-2">
+                            <button type="button" @click="selectAllDevices()"
+                                    class="text-xs text-noc-blue hover:text-blue-400 border border-noc-blue/30 hover:border-noc-blue/60
+                                           px-2.5 py-1 rounded-lg transition-colors">
+                                <i class="fa-solid fa-check-double mr-1"></i>Tümünü Seç
+                            </button>
+                            <button type="button" @click="newSched.device_ids = []"
+                                    class="text-xs text-noc-muted hover:text-noc-text border border-noc-border
+                                           px-2.5 py-1 rounded-lg transition-colors">
+                                <i class="fa-solid fa-xmark mr-1"></i>Temizle
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="max-h-52 overflow-y-auto border border-noc-border rounded-lg divide-y divide-noc-border bg-noc-bg">
+                        <template x-for="d in allDevices" :key="d.id">
+                            <label class="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-noc-hover/50 transition-colors">
+                                <input type="checkbox"
+                                       :value="d.id"
+                                       :checked="newSched.device_ids.includes(d.id)"
+                                       @change="toggleDevice(d.id)"
+                                       class="accent-noc-blue rounded">
+                                <div class="flex-1 min-w-0">
+                                    <span class="text-sm text-noc-text font-medium" x-text="d.name"></span>
+                                    <span class="text-xs text-noc-muted font-mono ml-2" x-text="d.ip_address"></span>
+                                </div>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded font-medium"
+                                      :class="d.device_type === 'cisco_ios' ? 'badge-cisco' : d.device_type === 'hp_procurve' ? 'badge-hp' : 'badge-other'"
+                                      x-text="d.device_type === 'cisco_ios' ? 'Cisco' : d.device_type === 'hp_procurve' ? 'HP' : d.device_type"></span>
+                            </label>
+                        </template>
+                        <div x-show="allDevices.length === 0" class="px-4 py-8 text-center text-noc-muted text-sm">
+                            Henüz cihaz eklenmemiş.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Özel Kayıt Yolu (opsiyonel) -->
+                <div>
+                    <label class="block text-xs font-medium text-noc-muted mb-1.5">
+                        Özel Kayıt Yolu <span class="text-noc-muted font-normal">(boş = varsayılan Backups/)</span>
+                    </label>
+                    <input type="text" x-model="newSched.save_path" placeholder="C:\Yedekler veya /mnt/backups"
+                           class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text font-mono focus:outline-none focus:border-noc-blue/60">
+                </div>
+
+                <div class="flex justify-end">
+                    <button @click="addSchedule()" :disabled="loading.sched"
+                            class="flex items-center gap-2 bg-noc-amber hover:bg-amber-500 disabled:opacity-50
+                                   text-black px-5 py-2 rounded-lg text-sm font-semibold transition-colors">
+                        <i class="fa-solid fa-calendar-plus text-xs"></i>
+                        <span x-text="loading.sched ? 'Ekleniyor…' : 'Görevi Zamanla'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aktif / Pasif Görevler Listesi -->
+        <div class="bg-noc-panel border border-noc-border rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-noc-border flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-noc-blue text-xs"></i>
+                    Zamanlanmış Görevler
+                    <span class="ml-2 text-xs text-noc-muted" x-text="'(' + schedules.length + ' görev)'"></span>
+                </h2>
+                <button @click="loadSchedules()" class="text-xs text-noc-muted hover:text-noc-text transition-colors">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+
+            <div class="divide-y divide-noc-border">
+                <template x-for="s in schedules" :key="s.id">
+                    <div class="px-6 py-4 flex items-center gap-4 hover:bg-noc-hover/30 transition-colors">
+
+                        <!-- Aktiflik göstergesi -->
+                        <div :class="s.is_active ? 'bg-noc-emerald/15 text-noc-emerald' : 'bg-noc-muted/15 text-noc-muted'"
+                             class="w-8 h-8 rounded-full flex items-center justify-center shrink-0">
+                            <i :class="s.is_active ? 'fa-solid fa-play' : 'fa-solid fa-pause'" class="text-xs"></i>
+                        </div>
+
+                        <!-- Görev bilgileri -->
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <p class="text-sm font-semibold text-noc-text" x-text="s.name"></p>
+                                <span :class="s.is_active ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-noc-muted/10 text-noc-muted border-noc-border'"
+                                      class="text-[10px] px-2 py-0.5 rounded-full border font-medium"
+                                      x-text="s.is_active ? 'Aktif' : 'Pasif'"></span>
+                            </div>
+                            <div class="flex items-center gap-3 mt-1 text-xs text-noc-muted flex-wrap">
+                                <span>
+                                    <i class="fa-solid fa-clock mr-1"></i>
+                                    <span x-text="s.schedule_type === 'weekly' ? weekDays[s.day_of_week] + ' ' + s.time_str : 'Her gün ' + s.time_str"></span>
+                                </span>
+                                <span>
+                                    <i class="fa-solid fa-terminal mr-1"></i>
+                                    <span x-text="cmdLabels[s.command_key] || s.command_key"></span>
+                                </span>
+                                <span>
+                                    <i class="fa-solid fa-server mr-1"></i>
+                                    <span x-text="s.device_ids.length + ' cihaz'"></span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Aksiyon butonları -->
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button @click="toggleSchedule(s)"
+                                    :class="s.is_active ? 'text-noc-amber hover:bg-noc-amber/10' : 'text-noc-emerald hover:bg-noc-emerald/10'"
+                                    class="text-xs font-medium px-3 py-1.5 rounded-lg border border-current/30 transition-colors">
+                                <i :class="s.is_active ? 'fa-solid fa-pause' : 'fa-solid fa-play'" class="mr-1"></i>
+                                <span x-text="s.is_active ? 'Durdur' : 'Başlat'"></span>
+                            </button>
+                            <button @click="deleteSchedule(s.id, s.name)"
+                                    class="text-red-500 hover:text-red-400 hover:bg-red-500/10 p-2 rounded-lg transition-colors">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
+                <div x-show="schedules.length === 0" class="px-6 py-12 text-center text-noc-muted text-sm">
+                    <i class="fa-solid fa-calendar-xmark text-2xl mb-3 block text-noc-border"></i>
+                    Henüz zamanlanmış görev tanımlanmamış.
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function settingsApp() {
+    return {
+        // ── Sekme ───────────────────────────────────────────────────────
+        activeTab: 0,
+        tabs: [
+            { label: 'Genel Ayarlar',       icon: 'fa-solid fa-gear' },
+            { label: 'Kimlik Profilleri',    icon: 'fa-solid fa-id-badge' },
+            { label: 'Kayıtlı Komutlar',    icon: 'fa-solid fa-terminal' },
+            { label: 'Zamanlanmış Görevler', icon: 'fa-solid fa-clock' },
+        ],
+        weekDays: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
+        cmdLabels: {
+            running_config: 'Running Config',
+            full_config:    'Full Config',
+            port_status:    'Port Durumu',
+            mac_table:      'MAC Tablosu',
+            arp:            'ARP Tablosu',
+            saved_command:  'Kayıtlı Komut',
+        },
+
+        // ── Veriler ────────────────────────────────────────────────────
+        profiles:   [],
+        savedCmds:  [],
+        schedules:  [],
+        allDevices: [],
+
+        // ── Form modelleri ─────────────────────────────────────────────
+        creds:      { user: '{{ global_user }}', password: '' },
+        webAdmin:   { user: '{{ web_user }}',    password: '' },
+        backupPath: '{{ backup_path }}',
+        newProfile: { name: '', username: '', password: '' },
+        newCmd:     { name: '', command_text: '' },
+        newSched: {
+            name:             '',
+            schedule_type:    'daily',
+            day_of_week:      0,
+            time_str:         '02:00',
+            device_ids:       [],
+            command_key:      'running_config',
+            saved_command_id: '',
+            save_path:        '',
+        },
+
+        // ── Yükleme durumları ──────────────────────────────────────────
+        loading: {
+            creds: false, webAdmin: false, backupPath: false,
+            profile: false, cmd: false, sched: false,
+        },
+
+        // ── Init ───────────────────────────────────────────────────────
+        async init() {
+            await Promise.all([
+                this.loadProfiles(),
+                this.loadCmds(),
+                this.loadSchedules(),
+                this.loadDevices(),
+            ]);
+        },
+
+        // ── Veri yükleme ───────────────────────────────────────────────
+        async loadProfiles() {
+            try {
+                const r = await fetch('/api/auth-profiles');
+                if (r.ok) this.profiles = await r.json();
+            } catch (e) { console.error(e); }
+        },
+
+        async loadCmds() {
+            try {
+                const r = await fetch('/api/saved-commands');
+                if (r.ok) this.savedCmds = await r.json();
+            } catch (e) { console.error(e); }
+        },
+
+        async loadSchedules() {
+            try {
+                const r = await fetch('/api/schedules');
+                if (r.ok) this.schedules = await r.json();
+            } catch (e) { console.error(e); }
+        },
+
+        async loadDevices() {
+            try {
+                const r = await fetch('/api/devices');
+                if (r.ok) this.allDevices = await r.json();
+            } catch (e) { console.error(e); }
+        },
+
+        // ── Genel Ayarlar ──────────────────────────────────────────────
+        async saveCreds() {
+            this.loading.creds = true;
+            try {
+                const r = await fetch('/api/settings/credentials', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(this.creds),
+                });
+                const d = await r.json();
+                showToast(r.ok ? d.message : d.detail, r.ok ? 'success' : 'error');
+            } catch { showToast('Sunucu hatası!', 'error'); }
+            this.loading.creds = false;
+        },
+
+        async saveWebAdmin() {
+            this.loading.webAdmin = true;
+            try {
+                const r = await fetch('/api/settings/webadmin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(this.webAdmin),
+                });
+                const d = await r.json();
+                showToast(r.ok ? d.message : d.detail, r.ok ? 'success' : 'error');
+            } catch { showToast('Sunucu hatası!', 'error'); }
+            this.loading.webAdmin = false;
+        },
+
+        async saveBackupPath() {
+            this.loading.backupPath = true;
+            try {
+                const r = await fetch('/api/settings/backup-path', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path: this.backupPath }),
+                });
+                const d = await r.json();
+                showToast(r.ok ? d.message : d.detail, r.ok ? 'success' : 'error');
+            } catch { showToast('Sunucu hatası!', 'error'); }
+            this.loading.backupPath = false;
+        },
+
+        // ── Kimlik Profilleri ──────────────────────────────────────────
+        async addProfile() {
+            if (!this.newProfile.name || !this.newProfile.username) {
+                showToast('Profil adı ve kullanıcı adı zorunludur!', 'error'); return;
+            }
+            this.loading.profile = true;
+            try {
+                const r = await fetch('/api/auth-profiles', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(this.newProfile),
+                });
+                const d = await r.json();
+                if (r.ok) {
+                    showToast('Profil eklendi.');
+                    this.newProfile = { name: '', username: '', password: '' };
+                    await this.loadProfiles();
+                } else {
+                    showToast(d.detail, 'error');
+                }
+            } catch { showToast('Sunucu hatası!', 'error'); }
+            this.loading.profile = false;
+        },
+
+        async deleteProfile(id, name) {
+            if (!confirm(`"${name}" profilini silmek istediğinize emin misiniz?`)) return;
+            const r = await fetch(`/api/auth-profiles/${id}`, { method: 'DELETE' });
+            if (r.ok) { showToast('Profil silindi.'); await this.loadProfiles(); }
+            else showToast('Silinemedi!', 'error');
+        },
+
+        // ── Kayıtlı Komutlar ───────────────────────────────────────────
+        async addCmd() {
+            if (!this.newCmd.name || !this.newCmd.command_text) {
+                showToast('Komut adı ve metni zorunludur!', 'error'); return;
+            }
+            this.loading.cmd = true;
+            try {
+                const r = await fetch('/api/saved-commands', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(this.newCmd),
+                });
+                const d = await r.json();
+                if (r.ok) {
+                    showToast('Komut eklendi.');
+                    this.newCmd = { name: '', command_text: '' };
+                    await this.loadCmds();
+                } else {
+                    showToast(d.detail, 'error');
+                }
+            } catch { showToast('Sunucu hatası!', 'error'); }
+            this.loading.cmd = false;
+        },
+
+        async deleteCmd(id, name) {
+            if (!confirm(`"${name}" komutunu silmek istediğinize emin misiniz?`)) return;
+            const r = await fetch(`/api/saved-commands/${id}`, { method: 'DELETE' });
+            if (r.ok) { showToast('Komut silindi.'); await this.loadCmds(); }
+            else showToast('Silinemedi!', 'error');
+        },
+
+        // ── Zamanlanmış Görevler ───────────────────────────────────────
+        toggleDevice(id) {
+            const idx = this.newSched.device_ids.indexOf(id);
+            if (idx === -1) this.newSched.device_ids.push(id);
+            else this.newSched.device_ids.splice(idx, 1);
+        },
+
+        selectAllDevices() {
+            this.newSched.device_ids = this.allDevices.map(d => d.id);
+        },
+
+        async addSchedule() {
+            if (!this.newSched.name) {
+                showToast('Görev adı zorunludur!', 'error'); return;
+            }
+            if (this.newSched.device_ids.length === 0) {
+                showToast('En az bir cihaz seçmelisiniz!', 'error'); return;
+            }
+            if (this.newSched.schedule_type === 'weekly' && this.newSched.day_of_week === null) {
+                showToast('Haftalık görev için gün seçmelisiniz!', 'error'); return;
+            }
+            if (this.newSched.command_key === 'saved_command' && !this.newSched.saved_command_id) {
+                showToast('Kayıtlı komut seçmelisiniz!', 'error'); return;
+            }
+
+            this.loading.sched = true;
+            try {
+                const payload = {
+                    name:             this.newSched.name,
+                    schedule_type:    this.newSched.schedule_type,
+                    day_of_week:      this.newSched.schedule_type === 'weekly' ? parseInt(this.newSched.day_of_week) : null,
+                    time_str:         this.newSched.time_str,
+                    device_ids:       this.newSched.device_ids,
+                    command_key:      this.newSched.command_key,
+                    saved_command_id: this.newSched.saved_command_id ? parseInt(this.newSched.saved_command_id) : null,
+                    save_path:        this.newSched.save_path || '',
+                };
+
+                const r = await fetch('/api/schedules', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const d = await r.json();
+                if (r.ok) {
+                    showToast('Görev zamanlandı ve APScheduler\'a eklendi!');
+                    this.newSched = {
+                        name: '', schedule_type: 'daily', day_of_week: 0,
+                        time_str: '02:00', device_ids: [],
+                        command_key: 'running_config', saved_command_id: '', save_path: '',
+                    };
+                    await this.loadSchedules();
+                    this.activeTab = 3; // sekmede kal
+                } else {
+                    showToast(d.detail || 'Hata oluştu!', 'error');
+                }
+            } catch { showToast('Sunucu hatası!', 'error'); }
+            this.loading.sched = false;
+        },
+
+        async toggleSchedule(s) {
+            try {
+                const r = await fetch(`/api/schedules/${s.id}/toggle`, { method: 'PATCH' });
+                const d = await r.json();
+                if (r.ok) {
+                    showToast(d.message);
+                    await this.loadSchedules();
+                } else {
+                    showToast(d.detail, 'error');
+                }
+            } catch { showToast('Sunucu hatası!', 'error'); }
+        },
+
+        async deleteSchedule(id, name) {
+            if (!confirm(`"${name}" görevini silmek istediğinize emin misiniz?`)) return;
+            try {
+                const r = await fetch(`/api/schedules/${id}`, { method: 'DELETE' });
+                const d = await r.json();
+                if (r.ok) { showToast(d.message); await this.loadSchedules(); }
+                else showToast(d.detail, 'error');
+            } catch { showToast('Sunucu hatası!', 'error'); }
+        },
+    };
+}
+</script>
+{% endblock %}

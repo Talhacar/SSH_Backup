@@ -1,0 +1,62 @@
+========================================================================
+TORUN METAL - NETWORK OPERATIONS CENTER (NOC) DASHBOARD
+Sistem Kurulum ve Kullaným Rehberi
+========================================================================
+
+========================================================================
+
+1. SÝSTEM NASIL ÇALIÞIR?
+--------------------------------------------------
+Bu sistem, Torun Metal aðýndaki tüm Cisco ve HP/Aruba að cihazlarýný 
+(Switch vb.) tek bir merkezden yönetmek, MAC tablolarýný analiz etmek 
+ve yapýlandýrma yedeklerini almak için tasarlanmýþtýr.
+
+Sistem, Windows arka planýnda "görünmez" olarak çalýþýr. Açýk kalmasý
+gereken siyah bir CMD (Terminal) ekraný YOKTUR. Bilgisayar açýldýðý an 
+sistem kendi kendini baþlatýr.
+
+2. ÝLK KURULUM (SADECE 1 KERE YAPILACAK)
+--------------------------------------------------
+Sistemi bilgisayarýna kopyaladýktan sonra:
+- "1_OTOMATIK_KURULUM.bat" dosyasýna çift týklayýn.
+- Kurulum sanal ortamý indirecek ve gerekli kayýt defteri (Registry) 
+  ayarlarýný yaparak sistemi arka planda baþlatacaktýr.
+- Siyah ekran "Kurulum Kusursuz Tamamlandý" yazýp kapanacaktýr.
+
+3. SÝSTEME GÝRÝÞ VE KULLANIM
+--------------------------------------------------
+- Tarayýcýnýzý (Chrome/Edge) açýn.
+- Sunucunun kendi içindeyseniz adres çubuðuna: http://localhost:8082
+- Aðdaki baþka bir bilgisayardaysanýz sunucunun IP'sini girin: 
+  Örn: http://192.168.1.50:8082
+
+4. ÞÝFRE VE KÝMLÝK AYARLARI (ÖNEMLÝ!)
+--------------------------------------------------
+Yeni bir sunucuya kurulum yapýldýðýnda veya þifre deðiþtiðinde:
+- Sisteme giriþ yapýn. Sol menüden "Ayarlar" sekmesine gidin.
+- "Global SSH Kimlik Bilgileri" alanýna, að cihazlarýna baðlanmak için
+  kullanýlan asýl Yetkili (Admin) kullanýcý adý ve þifresini yazýp kaydedin.
+- (Eðer MAC ve Yedekleme sayfalarýnda "Baðlantý Hatasý" alýyorsanýz,
+  %90 ihtimalle buradaki þifre eksiktir veya yanlýþtýr).
+
+5. GÜNCELLEME NASIL YAPILIR?
+--------------------------------------------------
+Geliþtirici tarafýndan yeni bir sürüm klasörü getirildiðinde:
+- Yeni kodlarýn bulunduðu klasörü farenizle basýlý tutun.
+- Sürükleyip, mevcut sistemdeki "3_GUNCELLEME_YAP.bat" dosyasýnýn 
+  üzerine býrakýn.
+- Sistem; veritabanýnýzý (kayýtlý cihazlarýnýzý ve þifrelerinizi) koruyarak
+  otomatik olarak yeni kodlarý yükler ve arka planda yeniden baþlatýr.
+
+6. SÝSTEMÝ DURDURMAK
+--------------------------------------------------
+Eðer sunucuyu acil olarak durdurmak isterseniz:
+- "2_SUNUCUYU_DURDUR.bat" dosyasýna týklayýn. 
+(Tekrar baþlatmak için bilgisayarý yeniden baþlatabilir veya klasör
+içindeki 'gizli_baslat.vbs' dosyasýna çift týklayabilirsiniz).
+
+========================================================================
+NOT: Bu yazýlým, Torun Metal IT standartlarýna uygun olarak asenkron 
+yapýda (FastAPI & Netmiko) kodlanmýþtýr. Sistemin stabil çalýþmasý için 
+lütfen veritabaný (network_manager.db) dosyasýný manuel olarak silmeyin.
+========================================================================

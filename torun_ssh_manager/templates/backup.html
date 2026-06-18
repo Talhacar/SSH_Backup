@@ -1,0 +1,362 @@
+{% extends "layout.html" %}
+{% block title %}Akıllı Yedekleme{% endblock %}
+{% block header_title %}Akıllı Yedekleme Merkezi{% endblock %}
+
+{% block content %}
+<div x-data="backupManager()" x-init="init()"
+     class="flex flex-col gap-3"
+     style="height: calc(100vh - 7rem);">
+
+    <div class="bg-noc-panel border border-noc-border rounded-xl p-4 shrink-0 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-noc-blue/15 flex items-center justify-center border border-noc-blue/20">
+                <i class="fa-solid fa-cloud-arrow-down text-noc-blue"></i>
+            </div>
+            <div>
+                <h2 class="text-sm font-bold text-noc-text">Yedek İndirme Merkezi</h2>
+                <p class="text-[11px] text-noc-muted mt-0.5">Alınan yedekleri kendi bilgisayarınıza transfer edin.</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <a href="/download_latest_backup" class="group bg-noc-bg border border-noc-blue/30 hover:border-noc-blue text-noc-text px-4 py-2 rounded-lg font-medium text-xs flex items-center gap-2 transition-all">
+                <i class="fa-solid fa-file-arrow-down text-noc-blue group-hover:-translate-y-0.5 transition-transform"></i> 
+                Son Yedeği İndir
+            </a>
+            
+            <a href="/download_all_backups" class="group bg-noc-emerald hover:bg-emerald-600 text-white px-4 py-2 rounded-lg font-medium text-xs flex items-center gap-2 transition-all shadow-md shadow-emerald-500/20">
+                <i class="fa-solid fa-file-zipper group-hover:scale-110 transition-transform"></i> 
+                Tüm Arşivi İndir (ZIP)
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 flex-1 min-h-0">
+
+        <div class="bg-noc-panel border border-noc-border rounded-xl p-4 flex flex-col min-h-0">
+            <h3 class="text-xs font-semibold text-noc-muted uppercase tracking-wider mb-3 shrink-0 flex items-center justify-between">
+                <span><i class="fa-solid fa-terminal text-noc-blue mr-2"></i>İşlem Komutu</span>
+                <a href="/settings" title="Şablon Ekle" class="text-noc-blue hover:text-blue-500 transition-colors"><i class="fa-solid fa-plus"></i></a>
+            </h3>
+
+            <div class="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
+
+                <template x-for="(label, key) in commandOptions" :key="key">
+                    <label class="flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all select-none"
+                           :class="selectedCmd === key
+                               ? 'border-noc-blue/50 bg-noc-blue/10 text-noc-text'
+                               : 'border-noc-border hover:border-noc-blue/30 text-noc-muted'">
+                        <input type="radio" :value="key" x-model="selectedCmd"
+                               class="accent-noc-blue shrink-0"
+                               :disabled="running">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium truncate" x-text="label.name"></p>
+                            <p class="text-[11px] font-mono opacity-70 truncate" x-text="label.hint"></p>
+                        </div>
+                    </label>
+                </template>
+
+                <div x-show="savedCommands.length > 0" class="my-3 border-t border-noc-border pt-3">
+                    <p class="text-[10px] font-semibold text-noc-emerald uppercase tracking-widest mb-2 pl-1"><i class="fa-solid fa-bookmark mr-1"></i> Kayıtlı Şablonlar</p>
+                    <div class="space-y-2">
+                        <template x-for="cmd in savedCommands" :key="cmd.id">
+                            <label class="flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all select-none"
+                                   :class="selectedCmd === 'saved_' + cmd.id
+                                       ? 'border-noc-emerald/50 bg-noc-emerald/10 text-noc-text'
+                                       : 'border-noc-border hover:border-noc-emerald/30 text-noc-muted'">
+                                <input type="radio" :value="'saved_' + cmd.id" x-model="selectedCmd"
+                                       class="accent-noc-emerald shrink-0"
+                                       :disabled="running">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-noc-emerald truncate" x-text="cmd.name"></p>
+                                    <p class="text-[11px] font-mono opacity-70 truncate text-noc-muted" title="Şablon Komutu">Özel Şablon</p>
+                                </div>
+                            </label>
+                        </template>
+                    </div>
+                </div>
+
+                <div x-show="selectedCmd === 'custom'" x-transition class="space-y-2 mt-1">
+                    <div class="flex items-start gap-2 bg-noc-blue/5 border border-noc-blue/20 rounded-lg px-3 py-2">
+                        <i class="fa-solid fa-circle-info text-noc-blue text-xs mt-0.5 shrink-0"></i>
+                        <p class="text-[11px] text-noc-muted leading-relaxed">
+                            Her satıra <strong class="text-noc-text font-mono">bir komut</strong> yazın.
+                            Tek satır → <span class="font-mono text-noc-emerald">show</span>,
+                            çok satır → <span class="font-mono text-noc-emerald">config set</span>.
+                        </p>
+                    </div>
+                    <div class="rounded-lg overflow-hidden border border-emerald-900/60 shadow-lg shadow-black/40">
+                        <div class="flex items-center gap-1.5 bg-gray-950 px-3 py-1.5 border-b border-emerald-950/80">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-500/80"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-yellow-500/80"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                            <span class="ml-3 text-[10px] font-mono text-emerald-700 uppercase tracking-widest select-none">terminal — komut girişi</span>
+                        </div>
+                        <div class="bg-black flex items-start">
+                            <span class="text-emerald-600 font-mono text-sm px-2 pt-2 select-none shrink-0">$</span>
+                            <textarea x-model="customCmdText" rows="6" spellcheck="false" autocomplete="off"
+                                placeholder="show version&#10;show interfaces status" :disabled="running"
+                                class="flex-1 bg-black text-emerald-400 font-mono text-sm px-1 py-2 resize-y focus:outline-none caret-emerald-400 placeholder-emerald-900/40 leading-relaxed disabled:opacity-40 disabled:cursor-not-allowed"
+                            ></textarea>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-noc-panel border border-noc-border rounded-xl flex flex-col min-h-0">
+
+            <div class="flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
+                <h3 class="text-xs font-semibold text-noc-muted uppercase tracking-wider">
+                    <i class="fa-solid fa-server text-noc-emerald mr-2"></i>Cihaz Seçimi
+                </h3>
+                <div class="flex gap-3 text-xs">
+                    <button @click="selectAll()" :disabled="running" class="text-noc-blue hover:text-blue-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Tümünü Seç</button>
+                    <span class="text-noc-border">|</span>
+                    <button @click="clearAll()" :disabled="running" class="text-noc-muted hover:text-noc-text transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Temizle</button>
+                </div>
+            </div>
+
+            <div class="flex gap-3 px-4 pb-2 shrink-0">
+                <select x-model="filterGroup" :disabled="running" class="flex-1 bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/50 disabled:opacity-40">
+                    <option value="">Tüm Gruplar</option>
+                    {% for g in groups %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+                </select>
+                <select x-model="filterBrand" :disabled="running" class="flex-1 bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text focus:outline-none focus:border-noc-blue/50 disabled:opacity-40">
+                    <option value="">Tüm Markalar</option>
+                    <option value="cisco_ios">Cisco IOS</option>
+                    <option value="hp_procurve">HP ProCurve / Aruba</option>
+                    <option value="linux">Linux</option>
+                </select>
+            </div>
+
+            <div class="flex-1 min-h-0 overflow-y-auto border-t border-b border-noc-border divide-y divide-noc-border mx-4">
+                {% for d in devices %}
+                <label class="flex items-center gap-3 px-3 py-2.5 hover:bg-noc-hover/50 cursor-pointer transition-colors" x-show="deviceVisible('{{ d.group_name }}', '{{ d.device_type }}')">
+                    <input type="checkbox" :value="{{ d.id }}" x-model="selectedIds" class="accent-noc-blue rounded shrink-0" :disabled="running">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-noc-text truncate">{{ d.name }}</p>
+                        <p class="text-[11px] text-noc-muted font-mono">
+                            {{ d.ip_address }}
+                            <span class="mx-1 opacity-40">·</span>{{ d.group_name }}
+                            {% if d.device_type == 'cisco_ios' %} <span class="mx-1 opacity-40">·</span><span class="text-noc-emerald">Cisco</span>
+                            {% elif d.device_type == 'hp_procurve' %} <span class="mx-1 opacity-40">·</span><span class="text-noc-purple">HP</span>
+                            {% elif d.device_type == 'linux' %} <span class="mx-1 opacity-40">·</span><span class="text-noc-amber">Linux</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </label>
+                {% else %}
+                <div class="px-4 py-8 text-center text-noc-muted text-sm">
+                    Kayıtlı cihaz yok. <a href="/devices" class="text-noc-blue hover:underline ml-1">Cihaz ekleyin.</a>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="shrink-0 px-4 pt-3 pb-4 space-y-3">
+                <div>
+                    <label class="flex items-center gap-1.5 text-[11px] font-medium text-noc-muted uppercase tracking-wider mb-1.5">
+                        <i class="fa-solid fa-folder-open text-noc-amber"></i> Kaydedilecek Klasör Yolu
+                        <span class="normal-case font-normal ml-1 text-noc-muted/50">(boş → varsayılan Backups/)</span>
+                    </label>
+                    <input type="text" x-model="savePath" placeholder="Örn: D:\Yedekler  veya  /mnt/nas/yedekler" :disabled="running" class="w-full bg-noc-bg border border-noc-border rounded-lg px-3 py-2 text-sm text-noc-text font-mono focus:outline-none focus:border-noc-amber/50 transition-colors placeholder-noc-muted/40 disabled:opacity-50 disabled:cursor-not-allowed">
+                </div>
+
+                <div x-show="running || jobStatus === 'done' || jobStatus === 'cancelled' || jobStatus === 'error'" x-transition>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-6 h-6 rounded-full flex items-center justify-center shrink-0" :class="{'bg-noc-blue/15': jobStatus === 'running', 'bg-emerald-500/15': jobStatus === 'done', 'bg-red-500/15': jobStatus === 'cancelled' || jobStatus === 'error'}">
+                                <i class="text-[10px] fa-solid" :class="{'fa-spinner animate-spin text-noc-blue': jobStatus === 'running', 'fa-check text-emerald-500': jobStatus === 'done', 'fa-ban text-red-500': jobStatus === 'cancelled', 'fa-triangle-exclamation text-red-500': jobStatus === 'error'}"></i>
+                            </div>
+                            <p class="text-xs font-medium text-noc-text truncate" x-text="statusLabel()"></p>
+                        </div>
+                        <span class="text-sm font-bold tabular-nums shrink-0 ml-2" :class="{'text-noc-blue': jobStatus === 'running', 'text-emerald-500': jobStatus === 'done', 'text-red-500': jobStatus === 'cancelled' || jobStatus === 'error'}" x-text="`%${progress.pct}`"></span>
+                    </div>
+                    <div class="h-2 bg-noc-bg rounded-full overflow-hidden border border-noc-border">
+                        <div class="h-full rounded-full transition-all duration-500 ease-out relative" :class="{'bg-noc-blue': jobStatus === 'running', 'bg-emerald-500': jobStatus === 'done', 'bg-red-500': jobStatus === 'cancelled' || jobStatus === 'error'}" :style="`width: ${progress.pct}%`">
+                            <div x-show="jobStatus === 'running'" class="absolute inset-0 bg-white/20 animate-pulse rounded-full"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <span class="text-xs text-noc-muted" x-text="`${selectedIds.length} cihaz seçildi`"></span>
+                    <div class="flex gap-2">
+                        <button x-show="running" @click="cancelJob()" class="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"><i class="fa-solid fa-stop text-xs"></i> İptal Et</button>
+                        <button x-show="!running" @click="runBackup()" :disabled="selectedIds.length === 0 || (selectedCmd === 'custom' && !customCmdText.trim())" class="flex items-center gap-2 bg-noc-blue hover:bg-blue-600 disabled:opacity-40 disabled:cursor-not-allowed text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-play text-xs"></i> İşlemi Başlat</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="results.length > 0" x-cloak x-transition class="bg-noc-panel border border-noc-border rounded-xl flex flex-col shrink-0" style="max-height: 380px;">
+        <div class="px-5 py-3 border-b border-noc-border flex items-center justify-between shrink-0">
+            <h3 class="text-sm font-semibold text-noc-text"><i class="fa-solid fa-file-lines text-noc-blue mr-2"></i>Sonuçlar</h3>
+            <div class="flex items-center gap-2 text-xs font-medium">
+                <span class="text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full" x-text="`✓ ${results.filter(r => r.status === 'Başarılı').length} başarılı`"></span>
+                <span class="text-red-500 bg-red-500/10 border border-red-500/20 px-2.5 py-0.5 rounded-full" x-text="`✗ ${results.filter(r => r.status !== 'Başarılı').length} hatalı`"></span>
+            </div>
+        </div>
+
+        <div class="flex-1 min-h-0 overflow-y-auto divide-y divide-noc-border">
+            <template x-for="r in results" :key="r.device_id + r.command_used">
+                <div x-data="{ open: false }">
+                    <div class="flex items-center gap-3 px-5 py-3 hover:bg-noc-hover/80 cursor-pointer transition-colors select-none" @click="open = !open">
+                        <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 border" :class="r.status === 'Başarılı' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500' : 'bg-red-500/10 border-red-500/30 text-red-500'">
+                            <i class="fa-solid text-xs" :class="r.status === 'Başarılı' ? 'fa-check' : 'fa-xmark'"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-noc-text truncate" x-text="r.device_name"></p>
+                            <p class="text-xs text-noc-muted font-mono truncate" x-text="`${r.ip_address} — ${r.command_used}`"></p>
+                        </div>
+                        <span class="text-xs font-medium px-2.5 py-0.5 rounded shrink-0" :class="r.status === 'Başarılı' ? 'badge-success' : 'badge-error'" x-text="r.status"></span>
+                        <i class="fa-solid fa-chevron-down text-noc-muted text-xs shrink-0 transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                    </div>
+                    <div x-show="open" x-collapse class="px-5 pb-4">
+                        <pre class="bg-black border border-noc-border rounded-lg p-4 text-xs font-mono text-emerald-400 overflow-y-auto max-h-48 leading-relaxed whitespace-pre-wrap" x-text="r.output || '(Boş çıktı)'"></pre>
+                        <button @click="downloadOutput(r)" class="mt-2 text-xs text-noc-blue hover:text-blue-500 font-medium transition-colors"><i class="fa-solid fa-download mr-1"></i> TXT olarak indir</button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function backupManager() {
+    return {
+        selectedCmd:   'running_config', customCmdText: '', selectedIds:   [], filterGroup:   '', filterBrand:   '', savePath:      '',
+        running:       false, jobId:         null, jobStatus:     'idle', currentDevice: '', _pollTimer:    null,
+        progress: { completed: 0, total: 0, pct: 0 }, results:  [], savedCommands: [],
+
+        commandOptions: {
+            running_config: { name: 'Ana Konfigürasyon', hint: 'show running-config'     },
+            full_config:    { name: 'Tam Konfigürasyon', hint: 'show full-configuration' },
+            port_status:    { name: 'Port Durumları',    hint: 'show interfaces status'  },
+            arp:            { name: 'ARP Tablosu',       hint: 'show arp'                },
+            mac_table:      { name: 'MAC Tablosu',       hint: 'show mac address-table'  },
+            custom:         { name: 'Özel Komut (CMD)',  hint: 'Çoklu komut gönderimi'   },
+        },
+
+        async init() {
+            // Şablonları veritabanından çek
+            try {
+                const res = await fetch('/api/saved-commands');
+                if (res.ok) this.savedCommands = await res.json();
+            } catch (e) { console.error("Komut şablonları yüklenemedi", e); }
+
+            const saved = sessionStorage.getItem('activeBackupJob');
+            if (saved) { this.jobId = saved; this.running = true; this.jobStatus = 'running'; this._schedulePoll(0); }
+        },
+
+        statusLabel() {
+            if (this.jobStatus === 'running') return this.currentDevice ? `İşleniyor: ${this.currentDevice}` : 'Ping kontrol ediliyor…';
+            if (this.jobStatus === 'done') return 'Tüm işlemler tamamlandı.';
+            if (this.jobStatus === 'cancelled') return `İptal edildi — ${this.progress.completed} cihaz tamamlandı.`;
+            if (this.jobStatus === 'error') return 'Beklenmeyen bir hata oluştu!';
+            return '';
+        },
+
+        deviceVisible(group, dtype) { return (!this.filterGroup || group === this.filterGroup) && (!this.filterBrand || dtype  === this.filterBrand); },
+
+        selectAll() {
+            document.querySelectorAll('input[type=checkbox]').forEach(cb => {
+                const li = cb.closest('label'); const val = parseInt(cb.value);
+                if (li && li.style.display !== 'none' && !this.selectedIds.includes(val)) this.selectedIds.push(val);
+            });
+        },
+        clearAll() { this.selectedIds = []; },
+
+        async runBackup() {
+            if (!this.selectedIds.length) { showToast('Lütfen en az bir cihaz seçin.', 'error'); return; }
+            if (this.selectedCmd === 'custom' && !this.customCmdText.trim()) { showToast('Özel komut alanı boş bırakılamaz.', 'error'); return; }
+
+            // Eğer veritabanından gelen bir şablon seçildiyse:
+            let finalCommandKey = this.selectedCmd;
+            let finalSavedId = null;
+            if (this.selectedCmd.startsWith('saved_')) {
+                finalCommandKey = 'saved_command';
+                finalSavedId = parseInt(this.selectedCmd.split('_')[1]);
+            }
+
+            this.running = true; this.results = []; this.jobStatus = 'running'; this.currentDevice = '';
+            this.progress = { completed: 0, total: this.selectedIds.length, pct: 0 };
+
+            try {
+                const res = await fetch('/api/backup/run', {
+                    method:  'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        device_ids:       this.selectedIds,
+                        command_key:      finalCommandKey,
+                        custom_command:   this.customCmdText,
+                        save_path:        this.savePath,
+                        saved_command_id: finalSavedId // Backend'e ID'yi gönderiyoruz
+                    }),
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    this.jobId = data.job_id;
+                    sessionStorage.setItem('activeBackupJob', this.jobId);
+                    this._schedulePoll(600);
+                } else { showToast('İşlem başlatılamadı!', 'error'); this._resetState(); }
+            } catch (e) { showToast('Sunucu hatası: ' + e.message, 'error'); this._resetState(); }
+        },
+
+        _schedulePoll(delay = 1000) { clearTimeout(this._pollTimer); this._pollTimer = setTimeout(() => this._doPoll(), delay); },
+
+        async _doPoll() {
+            if (!this.jobId) return;
+            try {
+                const res = await fetch(`/api/backup/status/${this.jobId}`);
+                if (!res.ok) { this._resetState(); return; }
+                const data = await res.json();
+                const pct = data.total > 0 ? Math.round((data.completed / data.total) * 100) : 0;
+
+                this.progress = { completed: data.completed, total: data.total, pct };
+                this.currentDevice = data.current_device || '';
+                this.results = data.results;
+
+                if (this.running) this.jobStatus = data.status;
+
+                if (['done', 'cancelled', 'error'].includes(data.status)) this._onFinished(data);
+                else this._schedulePoll(1000);
+            } catch (_) { this._schedulePoll(2000); }
+        },
+
+        _onFinished(data) {
+            clearTimeout(this._pollTimer); this.running = false; this.jobStatus = data.status; sessionStorage.removeItem('activeBackupJob');
+            const ok = data.results.filter(r => r.status === 'Başarılı').length;
+            const ping = data.results.filter(r => r.status === 'Ulaşılamıyor (Ping)').length;
+            const fail = data.results.length - ok - ping;
+
+            if (data.status === 'cancelled') showToast(`İptal edildi — ${ok} başarılı.`, 'error');
+            else if (data.status === 'error') showToast('İşlem beklenmeyen bir hatayla sonlandı!', 'error');
+            else { const detail = ping > 0 ? ` · ${ping} ping hatası` : ''; showToast(`${ok} başarılı · ${fail} hata${detail}`); }
+        },
+
+        cancelJob() {
+            const id = this.jobId;
+            this._stopPolling(); this.running = false; this.jobId = null; this.jobStatus = 'idle'; sessionStorage.removeItem('activeBackupJob');
+            showToast('İşlem iptal edildi.', 'error');
+            if (id) fetch(`/api/backup/cancel/${id}`, { method: 'POST' }).catch(() => {});
+        },
+
+        _stopPolling() { clearTimeout(this._pollTimer); this._pollTimer = null; },
+        _resetState() { this._stopPolling(); this.running = false; this.jobId = null; this.jobStatus = 'idle'; sessionStorage.removeItem('activeBackupJob'); },
+
+        downloadOutput(r) {
+            const blob = new Blob([r.output], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob); const a = document.createElement('a');
+            const date = new Date().toISOString().slice(0, 10);
+            a.href = url; a.download = `${r.device_name}_${r.command_used}_${date}.txt`.replace(/[\\/:*?"<>|]/g, '-');
+            a.click(); URL.revokeObjectURL(url);
+        },
+    };
+}
+</script>
+{% endblock %}

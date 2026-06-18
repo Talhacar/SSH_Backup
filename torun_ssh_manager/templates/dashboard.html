@@ -1,0 +1,142 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block header_title %}Sistem Özeti{% endblock %}
+
+{% block content %}
+<div x-data="{ filterType: '' }">
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+
+    <div @click="filterType = ''" 
+         class="card-shine bg-noc-panel border rounded-xl p-5 flex items-center gap-4 cursor-pointer transition-colors"
+         :class="filterType === '' ? 'border-noc-blue ring-1 ring-noc-blue/50' : 'border-noc-border'">
+        <div class="w-11 h-11 rounded-lg bg-noc-blue/15 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-server text-noc-blue"></i>
+        </div>
+        <div>
+            <p class="text-xs text-noc-muted mb-0.5">Tüm Cihazlar</p>
+            <p class="text-2xl font-bold text-noc-text">{{ device_count }}</p>
+        </div>
+    </div>
+
+    <div @click="filterType = 'cisco_ios'"
+         class="card-shine bg-noc-panel border rounded-xl p-5 flex items-center gap-4 cursor-pointer transition-colors"
+         :class="filterType === 'cisco_ios' ? 'border-noc-emerald ring-1 ring-noc-emerald/50' : 'border-noc-border'">
+        <div class="w-11 h-11 rounded-lg bg-noc-emerald/15 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-network-wired text-noc-emerald"></i>
+        </div>
+        <div>
+            <p class="text-xs text-noc-muted mb-0.5">Cisco</p>
+            <p class="text-2xl font-bold text-noc-text">{{ cisco_count }}</p>
+        </div>
+    </div>
+
+    <div @click="filterType = 'hp_procurve'"
+         class="card-shine bg-noc-panel border rounded-xl p-5 flex items-center gap-4 cursor-pointer transition-colors"
+         :class="filterType === 'hp_procurve' ? 'border-noc-purple ring-1 ring-noc-purple/50' : 'border-noc-border'">
+        <div class="w-11 h-11 rounded-lg bg-noc-purple/15 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-microchip text-noc-purple"></i>
+        </div>
+        <div>
+            <p class="text-xs text-noc-muted mb-0.5">HP/Aruba</p>
+            <p class="text-2xl font-bold text-noc-text">{{ hp_count }}</p>
+        </div>
+    </div>
+
+    <div @click="filterType = 'other'"
+         class="card-shine bg-noc-panel border rounded-xl p-5 flex items-center gap-4 cursor-pointer transition-colors"
+         :class="filterType === 'other' ? 'border-noc-amber ring-1 ring-noc-amber/50' : 'border-noc-border'">
+        <div class="w-11 h-11 rounded-lg bg-noc-amber/15 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-circle-question text-noc-amber"></i>
+        </div>
+        <div>
+            <p class="text-xs text-noc-muted mb-0.5">Diğer</p>
+            <p class="text-2xl font-bold text-noc-text">{{ other_count }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+    <div class="xl:col-span-2 bg-noc-panel border border-noc-border rounded-xl flex flex-col" style="max-height:520px">
+        <div class="px-5 py-4 border-b border-noc-border flex items-center justify-between shrink-0">
+            <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                <i class="fa-solid fa-list text-noc-blue text-xs"></i> Ağ Cihazları
+            </h2>
+            <a href="/devices" class="text-xs text-noc-blue hover:text-blue-500 transition-colors">
+                Tümünü Yönet <i class="fa-solid fa-arrow-right ml-1"></i>
+            </a>
+        </div>
+        <div class="overflow-auto flex-1">
+            <table class="w-full text-sm">
+                <thead class="sticky top-0 bg-noc-bg/80 backdrop-blur text-noc-muted text-xs uppercase tracking-wider">
+                    <tr>
+                        <th class="px-5 py-3 text-left font-medium">Cihaz</th>
+                        <th class="px-5 py-3 text-left font-medium">IP Adresi</th>
+                        <th class="px-5 py-3 text-left font-medium">Grup</th>
+                        <th class="px-5 py-3 text-left font-medium">Marka</th>
+                        <th class="px-5 py-3 text-right font-medium">Aksiyon</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-noc-border">
+                    {% for d in devices %}
+                    <tr class="hover:bg-noc-hover/50 transition-colors"
+                        x-show="!filterType || (filterType === 'other' ? ('{{ d.device_type }}' !== 'cisco_ios' && '{{ d.device_type }}' !== 'hp_procurve') : '{{ d.device_type }}' === filterType)">
+                        <td class="px-5 py-3 font-medium text-noc-text">{{ d.name }}</td>
+                        <td class="px-5 py-3 font-mono text-noc-emerald text-xs">{{ d.ip_address }}</td>
+                        <td class="px-5 py-3 text-noc-muted text-xs">{{ d.group_name }}</td>
+                        <td class="px-5 py-3">
+                            {% if d.device_type == 'cisco_ios' %}
+                            <span class="badge-cisco px-2 py-0.5 rounded text-xs font-medium">Cisco</span>
+                            {% elif d.device_type == 'hp_procurve' %}
+                            <span class="badge-hp px-2 py-0.5 rounded text-xs font-medium">HP</span>
+                            {% elif d.device_type == 'linux' %}
+                            <span class="badge-linux px-2 py-0.5 rounded text-xs font-medium">Linux</span>
+                            {% else %}
+                            <span class="badge-other px-2 py-0.5 rounded text-xs font-medium">{{ d.device_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3 text-right">
+                            <a href="/terminal/{{ d.id }}"
+                               class="inline-flex items-center gap-1 text-xs text-noc-blue hover:text-blue-500 bg-noc-blue/10 hover:bg-noc-blue/20 px-2.5 py-1 rounded transition-all">
+                                <i class="fa-solid fa-terminal text-[10px]"></i> Terminal
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="px-5 py-10 text-center text-noc-muted">
+                        Henüz cihaz eklenmemiş. <a href="/devices" class="text-noc-blue hover:underline">Eklemek için tıklayın.</a>
+                    </td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="bg-noc-panel border border-noc-border rounded-xl flex flex-col" style="max-height:520px">
+        <div class="px-5 py-4 border-b border-noc-border shrink-0">
+            <h2 class="text-sm font-semibold text-noc-text flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left text-noc-amber text-xs"></i> Son İşlemler
+            </h2>
+        </div>
+        <div class="flex-1 overflow-auto p-4 space-y-2">
+            {% for log in logs %}
+            <div class="flex gap-3 items-start p-3 rounded-lg bg-noc-bg/60 border border-noc-border hover:border-noc-blue/30 transition-colors">
+                <div class="mt-0.5 w-7 h-7 rounded-full flex items-center justify-center shrink-0
+                    {% if 'Hata' in log.status or 'Error' in log.status %}bg-red-500/15 text-red-500{% else %}bg-emerald-500/15 text-emerald-500{% endif %}">
+                    <i class="fa-solid {% if 'Hata' in log.status or 'Error' in log.status %}fa-xmark{% else %}fa-check{% endif %} text-xs"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-mono text-noc-text truncate">{{ log.command_executed }}</p>
+                    <p class="text-[10px] text-noc-muted mt-0.5">
+                        Cihaz #{{ log.device_id }} · {{ log.timestamp.strftime('%d.%m %H:%M') }}
+                    </p>
+                </div>
+            </div>
+            {% else %}
+            <div class="text-center text-noc-muted py-8 text-sm">İşlem kaydı yok.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}

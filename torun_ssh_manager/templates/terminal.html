@@ -1,0 +1,209 @@
+{% extends "layout.html" %}
+{% block title %}Terminal — {{ device.name }}{% endblock %}
+{% block header_title %}
+<span class="text-noc-muted font-normal text-sm">Canlı Terminal /</span>
+<span class="font-mono text-noc-emerald ml-2">{{ device.name }}</span>
+<span class="font-mono text-noc-muted ml-3 text-sm">{{ device.ip_address }}</span>
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
+<style>
+    #term-wrap { height: calc(100vh - 8rem); min-height: 400px; }
+    .xterm-viewport { background: transparent !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-3 h-full">
+
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-noc-panel border border-noc-border rounded-xl px-5 py-3 shrink-0">
+        <div class="flex items-center gap-5 text-xs">
+            <span class="flex items-center gap-2 text-noc-muted">
+                <i class="fa-solid fa-microchip text-noc-purple"></i>
+                <span class="uppercase font-medium text-noc-text">{{ device.device_type }}</span>
+            </span>
+            <span class="flex items-center gap-2 text-noc-muted">
+                <i class="fa-solid fa-layer-group"></i>
+                <span class="text-noc-text">{{ device.group_name }}</span>
+            </span>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <span id="conn-badge"
+                  class="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full
+                         bg-noc-amber/10 border border-noc-amber/30 text-noc-amber">
+                <span class="w-1.5 h-1.5 rounded-full bg-noc-amber animate-pulse"></span>
+                Bağlanıyor…
+            </span>
+            <button onclick="clearTerm()"
+                    class="text-xs text-noc-muted hover:text-noc-text bg-noc-bg border border-noc-border hover:border-noc-blue/40
+                           px-3 py-1.5 rounded-lg transition-colors">
+                <i class="fa-solid fa-eraser mr-1"></i> Temizle
+            </button>
+            <a href="/devices"
+               class="text-xs text-noc-muted hover:text-noc-text bg-noc-bg border border-noc-border
+                      hover:border-noc-border px-3 py-1.5 rounded-lg transition-colors">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Geri
+            </a>
+        </div>
+    </div>
+
+    <div id="alias-bar"
+         class="hidden items-center gap-2 bg-noc-blue/10 border border-noc-blue/25 rounded-xl px-4 py-2 text-xs">
+        <i class="fa-solid fa-wand-magic-sparkles text-noc-blue"></i>
+        <span class="text-noc-text">Alias çevrildi:</span>
+        <span id="alias-text" class="font-mono text-noc-emerald font-medium"></span>
+        <span class="text-noc-muted ml-2">— Göndermek için tekrar Enter'a basın</span>
+    </div>
+
+    <div id="term-wrap" class="bg-black rounded-xl border border-noc-border shadow-2xl overflow-hidden p-3">
+        <div id="terminal"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const DEVICE_ID = parseInt("{{ device.id }}", 10);
+
+const ALIASES = {
+    "sho run":          "show running-config",
+    "sh run":           "show running-config",
+    "sho ip int bri":   "show ip interface brief",
+    "sh ip int bri":    "show ip interface brief",
+    "sho vlan":         "show vlan brief",
+    "sh vlan":          "show vlan brief",
+    "sho mac":          "show mac address-table",
+    "sh mac":           "show mac address-table",
+    "sho arp":          "show arp",
+    "conf t":           "configure terminal",
+    "sho int status":   "show interfaces status",
+    "sho int bri":      "show interfaces brief",
+};
+
+const term = new Terminal({
+    cursorBlink: true,
+    cursorStyle: 'bar',
+    theme: {
+        background:  '#000000',
+        foreground:  '#e2e8f0',
+        cursor:      '#3b82f6',
+        selectionBackground: '#3b82f650',
+        green:   '#10b981',
+        yellow:  '#f59e0b',
+        red:     '#ef4444',
+        blue:    '#3b82f6',
+        cyan:    '#06b6d4',
+        magenta: '#8b5cf6',
+    },
+    fontFamily: '"Fira Code", monospace',
+    fontSize: 13,
+    lineHeight: 1.4,
+    scrollback: 5000,
+});
+const fitAddon = new FitAddon.FitAddon();
+term.loadAddon(fitAddon);
+term.open(document.getElementById('terminal'));
+fitAddon.fit();
+window.addEventListener('resize', () => fitAddon.fit());
+
+function clearTerm() { term.clear(); }
+
+const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+const ws    = new WebSocket(`${proto}//${location.host}/ws/terminal/${DEVICE_ID}`);
+
+ws.onopen = () => {
+    document.getElementById('conn-badge').innerHTML = `
+        <span class="w-1.5 h-1.5 rounded-full bg-noc-emerald"></span> Bağlı`;
+    document.getElementById('conn-badge').className =
+        'flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-500';
+};
+
+ws.onmessage = (e) => {
+    let msg = e.data;
+    if (msg.includes('\n') && !msg.includes('\r\n')) msg = msg.replace(/\n/g, '\r\n');
+    term.write(msg);
+};
+
+ws.onclose = () => {
+    document.getElementById('conn-badge').innerHTML = `
+        <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Koptu`;
+    document.getElementById('conn-badge').className =
+        'flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-500';
+    term.write('\r\n\x1b[31m[Bağlantı sonlandırıldı]\x1b[0m\r\n');
+};
+
+ws.onerror = () => term.write('\r\n\x1b[31m[WebSocket hatası]\x1b[0m\r\n');
+
+let cmdBuffer      = '';
+let pendingAlias   = null;   
+const aliasBar     = document.getElementById('alias-bar');
+const aliasText    = document.getElementById('alias-text');
+
+function showAliasBar(expanded) {
+    aliasText.textContent = expanded;
+    aliasBar.classList.remove('hidden');
+    aliasBar.classList.add('flex');
+}
+function hideAliasBar() {
+    aliasBar.classList.add('hidden');
+    aliasBar.classList.remove('flex');
+    pendingAlias = null;
+}
+
+term.onData(e => {
+    if (ws.readyState !== WebSocket.OPEN) return;
+
+    switch (e) {
+        case '\r': {   
+            if (pendingAlias !== null) {
+                ws.send(pendingAlias + '\n');
+                term.write('\r\n');
+                hideAliasBar();
+                cmdBuffer = '';
+                break;
+            }
+
+            const trimmed = cmdBuffer.trim().toLowerCase();
+            const expanded = ALIASES[trimmed];
+
+            if (expanded) {
+                for (let i = 0; i < cmdBuffer.length; i++) term.write('\b \b');
+                term.write('\x1b[36m' + expanded + '\x1b[0m');
+                pendingAlias = expanded;
+                showAliasBar(expanded);
+            } else {
+                ws.send(cmdBuffer + '\n');
+                term.write('\r\n');
+                cmdBuffer = '';
+            }
+            break;
+        }
+        case '\u0003':   
+            ws.send('\x03');
+            term.write('^C\r\n');
+            cmdBuffer = '';
+            hideAliasBar();
+            break;
+
+        case '\u007F':   
+            if (pendingAlias !== null) { hideAliasBar(); break; }
+            if (cmdBuffer.length > 0) {
+                term.write('\b \b');
+                cmdBuffer = cmdBuffer.slice(0, -1);
+            }
+            break;
+
+        default:
+            if (pendingAlias !== null) { hideAliasBar(); return; }
+            if (e >= ' ' || e >= '\u00a0') {
+                cmdBuffer += e;
+                term.write(e);
+            }
+    }
+});
+</script>
+{% endblock %}
